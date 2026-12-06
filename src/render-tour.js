@@ -174,7 +174,6 @@ export function renderTour({
       el("button", {
         class: "icon-btn play",
         type: "button",
-        "aria-pressed": String(playing),
         text: atEnd ? "↻ 重新讲一遍" : playing ? "⏸ 暂停" : "▶ 播放",
         onClick: onToggle,
       }),

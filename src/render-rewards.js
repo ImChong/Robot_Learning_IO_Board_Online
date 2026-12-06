@@ -47,12 +47,15 @@ export function renderRewards({ container, graph, taxonomy, project }) {
   if (!rewards.length) {
     container.append(
       el("div", { class: "section-head" }, [
-        el("h2", { text: "奖励函数" }),
-        el("p", {
-          text: `${
-            graph.label ?? "这个模式"
-          }没有奖励函数。奖励只在训练期活着——环境不再给分，六类奖励的偏好已经烧进了网络权重。`,
-        }),
+        el("div", { class: "section-head-copy" }, [
+          el("p", { class: "section-kicker", text: "01 / REWARD FUNCTIONS" }),
+          el("h2", { text: "奖励函数" }),
+          el("p", {
+            text: `${
+              graph.label ?? "这个模式"
+            }没有奖励函数。奖励只在训练期活着——环境不再给分，六类奖励的偏好已经烧进了网络权重。`,
+          }),
+        ]),
       ])
     );
     return;
@@ -76,16 +79,35 @@ export function renderRewards({ container, graph, taxonomy, project }) {
       `weight 是它在总奖励里的混合系数，真正的信息在「吃什么 · 正样本 · 怎么变成标量」这三行里。`
     : "";
 
+  const toggleAllBtn = el(
+    "button",
+    {
+      type: "button",
+      class: "icon-btn rg-toggle-all",
+      commandfor: "reward-groups",
+      command: "--toggle-all",
+      "aria-expanded": "true",
+    },
+    [
+      el("span", { class: "rg-toggle-expand", text: "展开全部" }),
+      el("span", { class: "rg-toggle-collapse", text: "收起全部" }),
+    ]
+  );
+
   container.append(
     el("div", { class: "section-head" }, [
-      el("h2", { text: `奖励函数 · ${rewards.length} 项` }),
-      el("p", { text: intro }),
-      curveNote ? el("p", { text: curveNote }) : null,
-      learnedNote ? el("p", { class: "sh-learned", text: learnedNote }) : null,
+      el("div", { class: "section-head-copy" }, [
+        el("p", { class: "section-kicker", text: "01 / REWARD FUNCTIONS" }),
+        el("h2", { text: `奖励函数 · ${rewards.length} 项` }),
+        el("p", { text: intro }),
+        curveNote ? el("p", { text: curveNote }) : null,
+        learnedNote ? el("p", { class: "sh-learned", text: learnedNote }) : null,
+      ]),
+      toggleAllBtn,
     ])
   );
 
-  const groups = el("div", { class: "reward-groups" });
+  const groups = el("div", { class: "reward-groups", id: "reward-groups" });
   for (const group of taxonomy.rewardGroups) {
     const items = rewards.filter((r) => r.group === group.id);
     if (!items.length) continue;
@@ -93,6 +115,41 @@ export function renderRewards({ container, graph, taxonomy, project }) {
     items.sort((a, b) => Number(isLearned(a)) - Number(isLearned(b)));
     groups.append(buildGroup(group, items, project));
   }
+
+  const syncToggleAllState = () => {
+    const details = [...groups.querySelectorAll(":scope > details.reward-group")];
+    const allOpen = details.length > 0 && details.every((item) => item.open);
+    toggleAllBtn.setAttribute("aria-expanded", String(allOpen));
+  };
+
+  const applyToggleAll = () => {
+    const expand = toggleAllBtn.getAttribute("aria-expanded") !== "true";
+    for (const item of groups.querySelectorAll(":scope > details.reward-group")) {
+      item.open = expand;
+    }
+    syncToggleAllState();
+  };
+
+  groups.addEventListener("command", (event) => {
+    if (event.command !== "--toggle-all") return;
+    applyToggleAll();
+  });
+
+  // Fallback for browsers without native HTMLButtonElement.commandForElement
+  if (!Object.hasOwn(HTMLButtonElement.prototype, "commandForElement")) {
+    toggleAllBtn.addEventListener("click", applyToggleAll);
+  }
+
+  groups.addEventListener(
+    "toggle",
+    (event) => {
+      if (event.target.matches("details.reward-group")) {
+        syncToggleAllState();
+      }
+    },
+    { capture: true }
+  );
+
   container.append(groups);
 
   container.append(

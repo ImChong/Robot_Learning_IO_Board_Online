@@ -9,10 +9,13 @@ export function renderTable({ container, project, modeId, taxonomy }) {
 
   container.append(
     el("div", { class: "section-head" }, [
-      el("h2", { text: `${project.name} · ${graph.label} 数据表` }),
-      el("p", {
-        text: "节点图的同数据表格形态，便于筛查、复制与打印。列的含义与图上的视觉编码一一对应。",
-      }),
+      el("div", { class: "section-head-copy" }, [
+        el("p", { class: "section-kicker", text: "01 / DATA TABLE" }),
+        el("h2", { text: `${project.name} · ${graph.label} 数据表` }),
+        el("p", {
+          text: "节点图的同数据表格形态，便于筛查、复制与打印。列的含义与图上的视觉编码一一对应。",
+        }),
+      ]),
     ])
   );
 
@@ -65,9 +68,9 @@ function nodeTable(graph, taxonomy) {
     }
   }
 
-  return el("div", { class: "tv-wrap" }, [
+  return el("div", { class: "tv-wrap", tabindex: "0", role: "region", "aria-labelledby": "tv-nodes-caption" }, [
     el("table", { class: "tv" }, [
-      el("caption", { text: `模块清单 · ${graph.nodes.length} 项` }),
+      el("caption", { id: "tv-nodes-caption", text: `模块清单 · ${graph.nodes.length} 项` }),
       head,
       body,
     ]),
@@ -102,9 +105,9 @@ function rewardTable(graph, taxonomy) {
     }
   }
 
-  return el("div", { class: "tv-wrap" }, [
+  return el("div", { class: "tv-wrap", tabindex: "0", role: "region", "aria-labelledby": "tv-rewards-caption" }, [
     el("table", { class: "tv" }, [
-      el("caption", { text: `奖励项 · ${graph.rewards.length} 项` }),
+      el("caption", { id: "tv-rewards-caption", text: `奖励项 · ${graph.rewards.length} 项` }),
       head,
       body,
     ]),

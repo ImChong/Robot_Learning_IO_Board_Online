@@ -1,24 +1,23 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <!-- viewport-fit=cover：刘海屏横屏时页面铺到边，安全区由 CSS 的 env() 让出。 -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0b0d" />
+    <script src="assets/theme-init.js"></script>
     <title>Robot Learning IO Board Online · 机器人学习输入输出分析板</title>
     <meta
       name="description"
       content="用模块与连线展示热门人形机器人强化学习项目的观测输入、动作输出与奖励函数。覆盖 SONIC 与 BeyondMimic，可在训练态与部署态之间切换。"
     />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d74da'/%3E%3Cg stroke='%23fff' fill='%23fff'%3E%3Cpath d='M9 10H15M9 22H15M15 10V22M15 16H23' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='9' cy='10' r='2.6' stroke='none'/%3E%3Ccircle cx='9' cy='22' r='2.6' stroke='none'/%3E%3Ccircle cx='23' cy='16' r='2.6' stroke='none'/%3E%3C/g%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/geist-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="assets/style.css" />
     <!-- KaTeX 本地自带（vendor/katex，MIT）：不走 CDN，页面在离线与受限网络下也能正确排公式。 -->
     <link rel="stylesheet" href="vendor/katex/katex.min.css" />
-    <script src="assets/theme-init.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#canvas">跳到节点图</a>
@@ -26,26 +25,16 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="site-title" href="./" aria-label="Robot Learning IO Board Online · 机器人学习输入输出分析板 首页">
-          <svg class="site-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="currentColor" />
-            <g stroke="#fff" fill="#fff">
-              <path
-                d="M9 10H15M9 22H15M15 10V22M15 16H23"
-                stroke-width="2.2"
-                fill="none"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <circle cx="9" cy="10" r="2.6" stroke="none" />
-              <circle cx="9" cy="22" r="2.6" stroke="none" />
-              <circle cx="23" cy="16" r="2.6" stroke="none" />
-            </g>
+          <svg class="site-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+            <path d="M8.7 9.5 H14.5 V20.5 H8.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="6.5" cy="9.5" r="2.2" stroke="currentColor" stroke-width="2" />
+            <circle cx="6.5" cy="20.5" r="2.2" stroke="currentColor" stroke-width="2" />
+            <path d="M14.5 15 H23.3" class="site-mark-accent-stroke" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="25.5" cy="15" r="2.4" class="site-mark-accent-dot" />
+            <path d="M25.5 19.5 V25.5 H6.5 V24.5" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="2.5 2.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span class="site-title-text">
-            <strong
-              >Robot Learning IO Board Online<span class="site-title-zh"> | 机器人学习输入输出分析板</span></strong
-            >
-            <small>人形机器人强化学习的输入 · 输出 · 奖励函数</small>
+            <strong>Robot Learning IO Board Online<span class="site-title-zh"> | 机器人学习输入输出分析板</span></strong>
           </span>
         </a>
 
@@ -84,7 +73,7 @@
             class="github-link"
             href="https://github.com/ImChong/Robot_Learning_IO_Board_Online"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             title="源码仓库"
             aria-label="源码仓库（GitHub）"
           >
@@ -95,15 +84,18 @@
               />
             </svg>
             <span class="github-label">GitHub</span>
+            <span class="github-arrow" aria-hidden="true">↗</span>
           </a>
           <button
             class="theme-toggle"
             id="theme-toggle"
             type="button"
-            title="切换主题"
+            title="切换主题 (Ctrl+Shift+L)"
             aria-label="切换主题"
+            aria-pressed="true"
           >
-            <span aria-hidden="true">◐</span>
+            <span class="icon icon-theme" aria-hidden="true"></span>
+            <kbd class="kbd-hint">^⇧L</kbd>
           </button>
         </div>
       </div>
@@ -169,13 +161,14 @@
 
       <aside class="drawer" id="drawer" aria-live="polite">
         <div class="drawer-empty" id="drawer-empty">
+          <p class="drawer-kicker">INSPECTOR // MODULE &amp; EDGE DETAIL</p>
           <h2>模块详情</h2>
           <p>点击左侧任意模块，这里会显示它的维度构成、真机如何获得、以及出处链接。</p>
           <p>点连线（或线上的标注）看的是那条线本身：它属于哪一类流、搬的是哪个向量、部署时还在不在。</p>
           <p>两种详情里都有「Index 分布」：条形图与方格标出向量的每一段、每一个数是什么，点一段或一格看细节。</p>
           <p class="hint">
             键盘：<kbd>P</kbd> 打开项目列表，<kbd>[</kbd>/<kbd>]</kbd> 上下一个项目，<kbd>T</kbd>/<kbd>D</kbd>
-            切训练与部署，<kbd>G</kbd> 按运行顺序讲解，<kbd>L</kbd> 连线流动，<kbd>F</kbd> 适应窗口，<kbd>Esc</kbd>
+            切训练与部署，<kbd>G</kbd> 按运行顺序讲解，<kbd>L</kbd> 连线流动，<kbd>F</kbd> 适应窗口，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> 切换主题，<kbd>Esc</kbd>
             关闭详情。
           </p>
         </div>

@@ -163,12 +163,37 @@ function renderProjectHead() {
   if (p.verifiedRef) facts.push(["核对于", p.verifiedRef]);
 
   const parentName = p.inherits ? core.entryById.get(p.inherits)?.name ?? p.inherits : null;
+  const kickerParts = [];
+  if (group) kickerParts.push(group.name);
+  if (entry?.published) kickerParts.push(entry.published);
+  const links = Object.entries(p.links ?? {});
 
   // 注意：Node.append() 会把 null 转成字面量 "null" 的文本节点（不像 el() 会跳过），
   // 所以条件项必须先 filter 再展开。缺 subtitle / tagline 的项目也走这条路。
   const parts = [
-    el("h1", { text: p.name }),
-    p.subtitle ? el("span", { class: "ph-sub", text: p.subtitle }) : null,
+    el("div", { class: "ph-top" }, [
+      el("div", { class: "ph-title-wrap" }, [
+        kickerParts.length
+          ? el("p", { class: "ph-kicker", text: `[00] ${kickerParts.join(" · ")}` })
+          : null,
+        el("div", { class: "ph-heading-line" }, [
+          el("h1", { text: p.name }),
+          p.subtitle ? el("span", { class: "ph-sub", text: p.subtitle }) : null,
+        ]),
+      ]),
+      links.length
+        ? el(
+            "div",
+            { class: "ph-links" },
+            links.map(([label, url]) =>
+              el("a", { class: "ph-link", href: url, target: "_blank", rel: "noopener noreferrer" }, [
+                label,
+                el("span", { "aria-hidden": "true", text: "↗" }),
+              ])
+            )
+          )
+        : null,
+    ]),
     p.tagline ? el("p", { class: "ph-tagline", text: p.tagline }) : null,
     // 消融式项目：先告诉读者「这张图和谁几乎一样、差在哪」，否则他会以为自己没切成功。
     p.diffSummary
@@ -177,20 +202,18 @@ function renderProjectHead() {
           ` ${p.diffSummary}`,
         ])
       : null,
-    el(
-      "div",
-      { class: "ph-facts" },
-      facts.map(([key, value]) =>
-        el("span", { class: "fact" }, [`${key} `, el("b", { text: value })])
-      )
-    ),
-    el(
-      "div",
-      { class: "ph-links" },
-      Object.entries(p.links ?? {}).map(([label, url]) =>
-        el("a", { href: url, target: "_blank", rel: "noopener", text: label })
-      )
-    ),
+    facts.length
+      ? el(
+          "div",
+          { class: "ph-facts" },
+          facts.map(([key, value]) =>
+            el("span", { class: "fact" }, [
+              el("span", { class: "fact-k", text: key }),
+              el("b", { text: value }),
+            ])
+          )
+        )
+      : null,
   ];
   dom.projectHead.append(...parts.filter(Boolean));
 }
@@ -414,32 +437,43 @@ function renderCallouts() {
 function renderFooter() {
   clear(dom.footer);
   dom.footer.append(
-    el("p", {
-      text:
-        `${current.name} 数据核对于 ${current.verifiedAt ?? "—"}（${current.verifiedRef ?? "—"}）` +
-        ` · 共收录 ${core.entries.length} 个项目`,
-    }),
-    el("p", { class: "footer-links" }, [
-      ...(core.registry.references ?? []).map((ref) =>
-        el("a", { href: ref.url, target: "_blank", rel: "noopener", text: ref.label })
-      ),
-      el("a", {
-        href: "https://github.com/ImChong/Robot_Learning_IO_Board_Online",
-        target: "_blank",
-        rel: "noopener",
-        text: "源码与数据",
-      }),
-    ]),
-    // 署名行的写法和 imchong.github.io / Robot_Joint_Order_Check_Tool 一致。
-    el("p", { class: "footer-copyright" }, [
-      "© ",
-      el("a", {
-        href: "https://imchong.github.io/index.html",
-        target: "_blank",
-        rel: "noopener",
-        text: "刘冲",
-      }),
-      ` ${new Date().getFullYear()} · 机器人学习输入输出分析板`,
+    el("div", { class: "footer-inner" }, [
+      el("div", { class: "footer-meta" }, [
+        el("p", {
+          text:
+            `${current.name} 数据核对于 ${current.verifiedAt ?? "—"}（${current.verifiedRef ?? "—"}）` +
+            ` · 共收录 ${core.entries.length} 个项目`,
+        }),
+        // 署名行的写法和 imchong.github.io / Robot_Joint_Order_Check_Tool 一致。
+        el("p", { class: "footer-copyright" }, [
+          "© ",
+          el("a", {
+            href: "https://imchong.github.io/index.html",
+            target: "_blank",
+            rel: "noopener noreferrer",
+            text: "刘冲",
+          }),
+          ` ${new Date().getFullYear()} · 机器人学习输入输出分析板`,
+        ]),
+      ]),
+      el("div", { class: "footer-links" }, [
+        el("a", {
+          href: "https://imchong.github.io/index.html",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: "主页",
+        }),
+        ...(core.registry.references ?? []).map((ref) =>
+          el("a", { href: ref.url, target: "_blank", rel: "noopener noreferrer", text: ref.label })
+        ),
+        el("a", {
+          href: "https://github.com/ImChong/Robot_Learning_IO_Board_Online",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: "源码与数据",
+        }),
+        el("a", { href: "#project-head", text: "↑ 顶部" }),
+      ]),
     ])
   );
 }
@@ -925,13 +959,75 @@ async function boot() {
     dom.legendBtn.setAttribute("aria-pressed", String(open));
   });
 
-  dom.themeBtn.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("riob-theme", next);
-    } catch {
-      /* 隐私模式下写不进去也无所谓 */
+function applyTheme(theme) {
+  const resolved = theme === "light" ? "light" : "dark";
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  if (colorSchemeMeta) {
+    colorSchemeMeta.setAttribute("content", resolved);
+  }
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute("content", resolved === "light" ? "#f5f4f0" : "#0a0b0d");
+  }
+
+  dom.themeBtn?.setAttribute("aria-pressed", String(resolved === "dark"));
+}
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try {
+    localStorage.setItem("riob-theme", next);
+  } catch {
+    /* 隐私模式下写不进去也无所谓 */
+  }
+}
+
+function toggleThemeWithReveal() {
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (typeof document.startViewTransition !== "function" || reduceMotion || !dom.themeBtn) {
+    toggleTheme();
+    return;
+  }
+
+  const rect = dom.themeBtn.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  root.classList.add("is-theme-switching");
+  const transition = document.startViewTransition(toggleTheme);
+  transition.ready
+    .then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        {
+          duration: 560,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+    })
+    .catch(() => {
+      /* 过渡被跳过时主题仍已完成切换 */
+    });
+  transition.finished.finally(() => root.classList.remove("is-theme-switching"));
+}
+
+  applyTheme(document.documentElement.dataset.theme);
+  dom.themeBtn.addEventListener("click", toggleThemeWithReveal);
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === "riob-theme" && (event.newValue === "light" || event.newValue === "dark")) {
+      applyTheme(event.newValue);
     }
   });
 
@@ -949,6 +1045,11 @@ async function boot() {
   });
 
   window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && event.shiftKey && !event.metaKey && !event.altKey && event.key?.toLowerCase() === "l") {
+      event.preventDefault();
+      toggleThemeWithReveal();
+      return;
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof HTMLInputElement) return;
     if (event.target instanceof HTMLSelectElement) return;
