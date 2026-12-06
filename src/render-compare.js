@@ -25,11 +25,14 @@ export function renderCompare({
   const modeLabel = base.modes[modeId]?.label ?? modeId;
   container.append(
     el("div", { class: "section-head" }, [
-      el("h2", { text: `${modeLabel}对比` }),
-      el("p", {
-        text:
-          "同一模式下逐项对照。差异行标为橙色；奖励表里 ● 表示两边同名同权重，＋ 表示只有一边有这一项。",
-      }),
+      el("div", { class: "section-head-copy" }, [
+        el("p", { class: "section-kicker", text: "01 / COMPARE" }),
+        el("h2", { text: `${modeLabel}对比` }),
+        el("p", {
+          text:
+            "同一模式下逐项对照。差异行标为橙色；奖励表里 ● 表示两边同名同权重，＋ 表示只有一边有这一项。",
+        }),
+      ]),
     ])
   );
 
@@ -99,8 +102,8 @@ export function renderCompare({
   }
 }
 
-function tableWrap(children) {
-  return el("div", { class: "cmp-table-wrap" }, children);
+function tableWrap(children, label = "对比数据表") {
+  return el("div", { class: "cmp-table-wrap", tabindex: "0", role: "region", "aria-label": label }, children);
 }
 
 function head(projects, firstLabel) {
@@ -139,7 +142,7 @@ function factsTable(projects, modeId) {
     );
   }
 
-  return tableWrap([el("table", { class: "cmp" }, [head(projects, "指标"), body])]);
+  return tableWrap([el("table", { class: "cmp" }, [head(projects, "指标"), body])], "关键指标对比表");
 }
 
 /* ---------- 观测维度按类别 ---------- */
@@ -184,7 +187,7 @@ function obsTable(projects, modeId, taxonomy) {
         "两点读法上的坑：同一个量在不同项目里可能落进不同类别（带历史窗口的动作序列算 C 类时序上下文，单帧的上一动作算 A 类本体感知）；" +
         "另外「非特权观测合计」不等于策略网络的输入维度——走编码器的项目会先把参考侧观测压成 token 再进主干。",
     }),
-  ]);
+  ], "观测维度按类别对比表");
 }
 
 function sumClass(graph, classId) {
@@ -284,7 +287,7 @@ function rewardTable(projects, modeId, taxonomy) {
         ? `共 ${rows.length} 项，其中 ${shared} 项两边同名同权重——奖励设计上分歧很小，差异主要落在观测侧与数据侧。`
         : `共 ${rows.length} 项，其中 ${shared} 项两边同名同权重。`,
     }),
-  ]);
+  ], "奖励项权重对比表");
 }
 
 function formatWeight(weight) {
