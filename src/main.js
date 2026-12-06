@@ -837,8 +837,10 @@ function setView(view) {
  */
 function syncStickyMetrics() {
   const root = document.documentElement.style;
-  root.setProperty("--header-h", `${Math.round(dom.header.offsetHeight)}px`);
-  root.setProperty("--toolbar-h", `${Math.round(dom.toolbar.offsetHeight)}px`);
+  const headerH = `${Math.round(dom.header.offsetHeight)}px`;
+  const toolbarH = `${Math.round(dom.toolbar.offsetHeight)}px`;
+  if (root.getPropertyValue("--header-h") !== headerH) root.setProperty("--header-h", headerH);
+  if (root.getPropertyValue("--toolbar-h") !== toolbarH) root.setProperty("--toolbar-h", toolbarH);
 }
 
 /**
@@ -940,8 +942,14 @@ async function boot() {
   writeUrl({ replace: true });
 
   syncStickyMetrics();
-  new ResizeObserver(syncStickyMetrics).observe(dom.header);
-  new ResizeObserver(syncStickyMetrics).observe(dom.toolbar);
+  const stickyObserver = new ResizeObserver(syncStickyMetrics);
+  try {
+    stickyObserver.observe(dom.header, { box: "border-box" });
+    stickyObserver.observe(dom.toolbar, { box: "border-box" });
+  } catch {
+    stickyObserver.observe(dom.header);
+    stickyObserver.observe(dom.toolbar);
+  }
   setupCanvasHint();
 
   dom.tourBtn.addEventListener("click", () =>
